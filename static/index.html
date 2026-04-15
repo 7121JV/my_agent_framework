@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能 Agent 框架</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#6366F1',
+                        dark: '#1E293B',
+                        darker: '#0F172A',
+                        light: '#F1F5F9',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .glass {
+                background: rgba(30, 41, 59, 0.8);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-darker text-light min-h-screen flex flex-col">
+    <!-- 顶部导航栏 -->
+    <header class="glass border-b border-gray-700 py-4 px-6">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-robot text-primary text-2xl"></i>
+                <h1 class="text-xl font-bold">智能 Agent 框架</h1>
+            </div>
+            <nav id="nav-main" class="flex items-center space-x-6 hidden">
+                <button id="btn-chat" class="px-4 py-2 rounded-lg bg-primary hover:bg-blue-600 transition-colors">
+                    <i class="fa fa-comment mr-2"></i>对话
+                </button>
+                <button id="btn-architecture" class="px-4 py-2 rounded-lg bg-dark hover:bg-gray-700 transition-colors">
+                    <i class="fa fa-sitemap mr-2"></i>架构
+                </button>
+                <button id="btn-logout" class="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-600 transition-colors">
+                    <i class="fa fa-sign-out mr-2"></i>退出
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 登录界面 -->
+    <div id="login-section" class="flex-1 flex items-center justify-center">
+        <div class="glass rounded-xl p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <i class="fa fa-robot text-primary text-4xl mb-4"></i>
+                <h2 class="text-2xl font-bold">登录</h2>
+                <p class="text-gray-400 mt-2">请输入管理员账号和密码</p>
+            </div>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">用户名</label>
+                    <input
+                        type="text"
+                        id="login-username"
+                        placeholder="admin"
+                        class="w-full bg-dark border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+                    >
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">密码</label>
+                    <input
+                        type="password"
+                        id="login-password"
+                        placeholder="密码"
+                        class="w-full bg-dark border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+                    >
+                </div>
+                <div id="login-error" class="text-red-500 text-sm hidden"></div>
+                <button type="submit" id="login-btn" class="w-full px-4 py-2 rounded-lg bg-primary hover:bg-blue-600 transition-colors font-semibold">
+                    登录
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 主内容区（登录后显示） -->
+    <main id="app-main" class="hidden flex-1 container mx-auto p-6">
+        <!-- 对话界面 -->
+        <div id="chat-section" class="space-y-6">
+            <!-- 会话管理 -->
+            <div class="flex items-center space-x-4">
+                <div class="flex-1">
+                    <select id="session-select" class="w-full bg-dark border border-gray-700 rounded-lg px-4 py-2">
+                        <option value="new">新建会话</option>
+                    </select>
+                </div>
+                <button id="btn-new-session" class="px-4 py-2 rounded-lg bg-secondary hover:bg-indigo-600 transition-colors">
+                    <i class="fa fa-plus mr-2"></i>新会话
+                </button>
+            </div>
+
+            <!-- 对话区域 -->
+            <div id="chat-messages" class="glass rounded-xl p-4 h-96 overflow-y-auto scrollbar-hide space-y-4">
+                <!-- 系统消息 -->
+                <div class="flex justify-center">
+                    <div class="bg-gray-800 rounded-full px-4 py-1 text-sm">
+                        欢迎使用智能 Agent 框架
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区域 -->
+            <div class="glass rounded-xl p-4">
+                <form id="chat-form" class="flex space-x-2">
+                    <input
+                        type="text"
+                        id="message-input"
+                        placeholder="输入你的问题..."
+                        class="flex-1 bg-dark border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+                    >
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-primary hover:bg-blue-600 transition-colors">
+                        <i class="fa fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 推理过程可视化 -->
+            <div class="glass rounded-xl p-4">
+                <h3 class="text-lg font-semibold mb-4">推理过程</h3>
+                <div id="reasoning-process" class="space-y-3 max-h-64 overflow-y-auto scrollbar-hide">
+                    <div class="text-gray-400 text-sm">
+                        推理过程将在这里显示...
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具调用面板 -->
+            <div class="glass rounded-xl p-4">
+                <h3 class="text-lg font-semibold mb-4">工具调用</h3>
+                <div id="tool-calls" class="space-y-3 max-h-64 overflow-y-auto scrollbar-hide">
+                    <div class="text-gray-400 text-sm">
+                        工具调用将在这里显示...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 架构说明页 -->
+        <div id="architecture-section" class="hidden space-y-6">
+            <div class="glass rounded-xl p-6">
+                <h2 class="text-2xl font-bold mb-4">架构说明</h2>
+
+                <!-- 技术栈 -->
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold mb-3">技术栈</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-dark rounded-lg p-4 text-center">
+                            <i class="fa fa-python text-2xl text-primary mb-2"></i>
+                            <p>Python</p>
+                        </div>
+                        <div class="bg-dark rounded-lg p-4 text-center">
+                            <i class="fa fa-code text-2xl text-primary mb-2"></i>
+                            <p>FastAPI</p>
+                        </div>
+                        <div class="bg-dark rounded-lg p-4 text-center">
+                            <i class="fa fa-sitemap text-2xl text-primary mb-2"></i>
+                            <p>LangGraph</p>
+                        </div>
+                        <div class="bg-dark rounded-lg p-4 text-center">
+                            <i class="fa fa-html5 text-2xl text-primary mb-2"></i>
+                            <p>HTML/CSS/JS</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LangGraph 状态图 -->
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold mb-3">LangGraph 状态图</h3>
+                    <div class="bg-dark rounded-lg p-4">
+                        <pre class="text-sm overflow-x-auto">
+START → agent → should_continue → tools → agent → ...
+                               ↘ END
+                        </pre>
+                    </div>
+                </div>
+
+                <!-- 工具列表 -->
+                <div>
+                    <h3 class="text-xl font-semibold mb-3">工具列表</h3>
+                    <div id="tools-list" class="space-y-2">
+                        <div class="text-gray-400 text-sm">
+                            加载工具中...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部信息 -->
+    <footer class="glass border-t border-gray-700 py-4 px-6">
+        <div class="container mx-auto text-center text-gray-400 text-sm">
+            <p>智能 Agent 框架 © 2026</p>
+        </div>
+    </footer>
+
+    <script>
+        // ── Token 管理 ────────────────────────────────────────────────────────
+        const API_BASE = window.location.origin;
+        let authToken = localStorage.getItem('agent-auth-token') || '';
+
+        function setToken(token) {
+            authToken = token;
+            localStorage.setItem('agent-auth-token', token);
+        }
+
+        function clearToken() {
+            authToken = '';
+            localStorage.removeItem('agent-auth-token');
+        }
+
+        // 封装 fetch，自动携带 Authorization 头
+        async function authFetch(url, options = {}) {
+            if (!options.headers) options.headers = {};
+            if (authToken) {
+                options.headers['Authorization'] = `Bearer ${authToken}`;
+            }
+            const resp = await fetch(url, options);
+            // Token 过期或无效 → 跳转登录
+            if (resp.status === 401 && url !== `${API_BASE}/auth/login`) {
+                clearToken();
+                showLogin();
+                throw new Error('登录已过期，请重新登录');
+            }
+            return resp;
+        }
+
+        // ── 登录/登出 ─────────────────────────────────────────────────────────
+        function showLogin() {
+            document.getElementById('login-section').classList.remove('hidden');
+            document.getElementById('app-main').classList.add('hidden');
+            document.getElementById('nav-main').classList.add('hidden');
+        }
+
+        function showApp() {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('app-main').classList.remove('hidden');
+            document.getElementById('nav-main').classList.remove('hidden');
+            loadTools();
+        }
+
+        // 登录表单
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const errorDiv = document.getElementById('login-error');
+            const loginBtn = document.getElementById('login-btn');
+
+            if (!username || !password) {
+                errorDiv.textContent = '请输入用户名和密码';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+            errorDiv.classList.add('hidden');
+
+            try {
+                // 使用 OAuth2 标准格式发送
+                const body = new URLSearchParams();
+                body.append('username', username);
+                body.append('password', password);
+
+                const resp = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body,
+                });
+
+                if (!resp.ok) {
+                    const data = await resp.json().catch(() => ({}));
+                    throw new Error(data.detail || '登录失败');
+                }
+
+                const data = await resp.json();
+                setToken(data.access_token);
+                showApp();
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.classList.remove('hidden');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录';
+            }
+        });
+
+        // 退出登录
+        document.getElementById('btn-logout').addEventListener('click', function() {
+            clearToken();
+            showLogin();
+        });
+
+        // ── 对话逻辑 ─────────────────────────────────────────────────────────
+        let currentThreadId = null;
+        let sessions = JSON.parse(localStorage.getItem('agent-sessions') || '[]');
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 如果有 token，尝试验证并进入主界面
+            if (authToken) {
+                authFetch(`${API_BASE}/auth/me`).then(resp => {
+                    if (resp.ok) {
+                        showApp();
+                    } else {
+                        clearToken();
+                        showLogin();
+                    }
+                }).catch(() => {
+                    showLogin();
+                });
+            } else {
+                showLogin();
+            }
+
+            // 加载会话列表
+            loadSessions();
+            setupEventListeners();
+        });
+
+        // 加载会话列表
+        function loadSessions() {
+            const sessionSelect = document.getElementById('session-select');
+            sessionSelect.innerHTML = '<option value="new">新建会话</option>';
+
+            sessions.forEach(session => {
+                const option = document.createElement('option');
+                option.value = session.id;
+                option.textContent = `${session.id.substring(0, 8)} - ${session.lastMessage.substring(0, 30)}${session.lastMessage.length > 30 ? '...' : ''}`;
+                sessionSelect.appendChild(option);
+            });
+        }
+
+        // Markdown转HTML函数（全局可用）
+        function markdownToHtml(text) {
+            // 处理标题
+            text = text.replace(/^### (.*$)/gim, '<h3 class="font-bold text-lg mt-2 mb-1">$1</h3>');
+            text = text.replace(/^## (.*$)/gim, '<h2 class="font-bold text-xl mt-3 mb-2">$1</h2>');
+            text = text.replace(/^# (.*$)/gim, '<h1 class="font-bold text-2xl mt-4 mb-3">$1</h1>');
+
+            // 处理粗体
+            text = text.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
+
+            // 处理列表
+            text = text.replace(/^- (.*$)/gim, '<li>$1</li>');
+            text = text.replace(/(<li>.*<\/li>)/s, '<ul class="list-disc pl-5">$1</ul>');
+
+            // 处理表格
+            if (text.includes('|')) {
+                const lines = text.split('\n');
+                let tableStart = -1;
+                let tableEnd = -1;
+
+                for (let i = 0; i < lines.length; i++) {
+                    if (lines[i].includes('|') && tableStart === -1) {
+                        tableStart = i;
+                    } else if (tableStart !== -1 && !lines[i].includes('|') && tableEnd === -1) {
+                        tableEnd = i;
+                        break;
+                    }
+                }
+
+                if (tableStart !== -1 && (tableEnd !== -1 || tableEnd === -1 && tableStart < lines.length - 1)) {
+                    const tableLines = lines.slice(tableStart, tableEnd !== -1 ? tableEnd : lines.length);
+                    let tableHtml = '<table class="border-collapse w-full mt-2 mb-2">';
+
+                    tableLines.forEach((line, index) => {
+                        const cells = line.split('|').map(cell => cell.trim()).filter(cell => cell !== '');
+                        if (cells.length > 0) {
+                            if (index === 0) {
+                                tableHtml += '<thead><tr>';
+                                cells.forEach(cell => tableHtml += `<th class="border border-gray-600 px-3 py-1">${cell}</th>`);
+                                tableHtml += '</tr></thead><tbody>';
+                            } else if (index === 1 && line.includes('-')) {
+                                // 跳过分隔行
+                            } else {
+                                tableHtml += '<tr>';
+                                cells.forEach(cell => tableHtml += `<td class="border border-gray-600 px-3 py-1">${cell}</td>`);
+                                tableHtml += '</tr>';
+                            }
+                        }
+                    });
+
+                    tableHtml += '</tbody></table>';
+                    text = text.replace(tableLines.join('\n'), tableHtml);
+                }
+            }
+
+            // 处理换行
+            text = text.replace(/\n/g, '<br>');
+
+            return text;
+        }
+
+        // 加载工具列表
+        async function loadTools() {
+            try {
+                const response = await authFetch(`${API_BASE}/tools`);
+                const data = await response.json();
+
+                const toolsList = document.getElementById('tools-list');
+                toolsList.innerHTML = '';
+
+                data.tools.forEach(tool => {
+                    const toolItem = document.createElement('div');
+                    toolItem.className = 'bg-dark rounded-lg p-3';
+                    toolItem.innerHTML = `
+                        <div class="font-semibold text-primary">${tool.name}</div>
+                        <div class="text-sm text-gray-400 mt-1">${tool.description}</div>
+                    `;
+                    toolsList.appendChild(toolItem);
+                });
+            } catch (error) {
+                console.error('加载工具失败:', error);
+                document.getElementById('tools-list').innerHTML = '<div class="text-red-500">加载工具失败</div>';
+            }
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 切换到对话界面
+            document.getElementById('btn-chat').addEventListener('click', function() {
+                document.getElementById('chat-section').classList.remove('hidden');
+                document.getElementById('architecture-section').classList.add('hidden');
+            });
+
+            // 切换到架构说明
+            document.getElementById('btn-architecture').addEventListener('click', function() {
+                document.getElementById('chat-section').classList.add('hidden');
+                document.getElementById('architecture-section').classList.remove('hidden');
+            });
+
+            // 新建会话
+            document.getElementById('btn-new-session').addEventListener('click', function() {
+                currentThreadId = null;
+                document.getElementById('chat-messages').innerHTML = `
+                    <div class="flex justify-center">
+                        <div class="bg-gray-800 rounded-full px-4 py-1 text-sm">
+                            新会话已创建
+                        </div>
+                    </div>
+                `;
+                document.getElementById('reasoning-process').innerHTML = '<div class="text-gray-400 text-sm">推理过程将在这里显示...</div>';
+                document.getElementById('tool-calls').innerHTML = '<div class="text-gray-400 text-sm">工具调用将在这里显示...</div>';
+                document.getElementById('session-select').value = 'new';
+            });
+
+            // 选择会话
+            document.getElementById('session-select').addEventListener('change', function(e) {
+                if (e.target.value !== 'new') {
+                    currentThreadId = e.target.value;
+                    // 这里可以加载会话历史
+                }
+            });
+
+            // 发送消息
+            document.getElementById('chat-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const messageInput = document.getElementById('message-input');
+                const message = messageInput.value.trim();
+
+                if (!message) return;
+
+                // 清空输入框
+                messageInput.value = '';
+
+                // 添加用户消息
+                addMessage('user', message);
+
+                // 清空推理过程和工具调用
+                document.getElementById('reasoning-process').innerHTML = '';
+                document.getElementById('tool-calls').innerHTML = '';
+
+                // 生成新的线程 ID（如果没有）
+                if (!currentThreadId) {
+                    currentThreadId = `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+                    sessions.unshift({
+                        id: currentThreadId,
+                        lastMessage: message,
+                        timestamp: Date.now()
+                    });
+                    localStorage.setItem('agent-sessions', JSON.stringify(sessions));
+                    loadSessions();
+                }
+
+                // 发送流式请求
+                await streamChat(message);
+            });
+        }
+
+        // 添加消息到对话区域
+        function addMessage(role, content) {
+            const chatMessages = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+
+            // 处理Markdown格式
+            const formattedContent = role === 'assistant' ? markdownToHtml(content) : content;
+
+            if (role === 'user') {
+                messageDiv.className = 'flex justify-end';
+                messageDiv.innerHTML = `
+                    <div class="bg-primary text-white rounded-lg rounded-tl-none px-4 py-2 max-w-3/4">
+                        ${formattedContent}
+                    </div>
+                `;
+            } else {
+                messageDiv.className = 'flex';
+                messageDiv.innerHTML = `
+                    <div class="bg-gray-800 rounded-lg rounded-tr-none px-4 py-2 max-w-3/4">
+                        ${formattedContent}
+                    </div>
+                `;
+            }
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // 添加推理过程
+        function addReasoning(content) {
+            const reasoningProcess = document.getElementById('reasoning-process');
+            const reasoningDiv = document.createElement('div');
+
+            // 处理推理内容格式
+            const formattedContent = content
+                .replace(/\n/g, '<br>')
+                .replace(/\s+/g, ' ');
+
+            reasoningDiv.className = 'bg-gray-800 rounded-lg px-3 py-2 text-sm whitespace-pre-wrap';
+            reasoningDiv.innerHTML = `<i class="fa fa-lightbulb-o text-yellow-400 mr-2"></i>${formattedContent}`;
+            reasoningProcess.appendChild(reasoningDiv);
+            reasoningProcess.scrollTop = reasoningProcess.scrollHeight;
+        }
+
+        // 添加工具调用
+        function addToolCall(toolName, toolInput, toolOutput) {
+            const toolCalls = document.getElementById('tool-calls');
+            const toolDiv = document.createElement('div');
+            toolDiv.className = 'bg-gray-800 rounded-lg p-3';
+
+            let toolColor = 'text-blue-400';
+            switch (toolName) {
+                case 'InternalKnowledgeBase':
+                    toolColor = 'text-green-400';
+                    break;
+                case 'calculator':
+                    toolColor = 'text-yellow-400';
+                    break;
+                case 'web_search':
+                    toolColor = 'text-purple-400';
+                    break;
+                case 'code_executor':
+                    toolColor = 'text-red-400';
+                    break;
+            }
+
+            // 处理工具输出格式（支持基本Markdown）
+            const formattedOutput = markdownToHtml(toolOutput);
+
+            toolDiv.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fa fa-wrench ${toolColor} mr-2"></i>
+                    <div class="font-semibold ${toolColor}">${toolName}</div>
+                </div>
+                <div class="mt-2 text-sm">
+                    <div class="text-gray-400">输入:</div>
+                    <div class="bg-dark p-2 rounded mt-1 whitespace-pre-wrap">${JSON.stringify(toolInput)}</div>
+                </div>
+                <div class="mt-2 text-sm">
+                    <div class="text-gray-400">输出:</div>
+                    <div class="bg-dark p-2 rounded mt-1 whitespace-pre-wrap">${formattedOutput}</div>
+                </div>
+            `;
+
+            toolCalls.appendChild(toolDiv);
+            toolCalls.scrollTop = toolCalls.scrollHeight;
+        }
+
+        // 流式对话
+        async function streamChat(message) {
+            try {
+                const response = await authFetch(`${API_BASE}/chat/stream`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        thread_id: currentThreadId
+                    })
+                });
+
+                if (!response.ok) {
+                    if (response.status === 401) return; // 已在 authFetch 中处理
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let agentResponse = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data:')) {
+                            const data = line.slice(5).trim();
+                            if (data) {
+                                try {
+                                    const event = JSON.parse(data);
+
+                                    switch (event.type) {
+                                        case 'agent':
+                                            agentResponse += event.content;
+                                            addReasoning(event.content);
+                                            break;
+                                        case 'tool':
+                                            addToolCall(event.tool_name, event.tool_input, event.tool_output);
+                                            break;
+                                        case 'end':
+                                            addMessage('assistant', agentResponse);
+                                            // 更新会话列表
+                                            const sessionIndex = sessions.findIndex(s => s.id === currentThreadId);
+                                            if (sessionIndex !== -1) {
+                                                sessions[sessionIndex].lastMessage = message;
+                                                sessions[sessionIndex].timestamp = Date.now();
+                                            }
+                                            localStorage.setItem('agent-sessions', JSON.stringify(sessions));
+                                            loadSessions();
+                                            break;
+                                    }
+                                } catch (e) {
+                                    console.error('解析事件失败:', e);
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('对话失败:', error);
+                if (error.message !== '登录已过期，请重新登录') {
+                    addMessage('assistant', `抱歉，对话失败: ${error.message}`);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

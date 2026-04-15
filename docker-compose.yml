@@ -1,0 +1,60 @@
+# my_agent_framework — Docker Compose
+#
+# 使用方式：
+#   docker compose up --build    # 构建并启动
+#   docker compose up -d         # 后台启动
+#   docker compose logs -f app   # 查看 App 日志
+#   docker compose down          # 停止并清理
+#
+# 说明：
+#   - Ollama 服务用于本地 LLM 推理（可选，配置 API Key 时可移除）
+#   - App 默认连接 Ollama 容器的内部网络地址
+#   - 知识库文档通过 volume 挂载到 data/documents/
+
+services:
+  # ── 应用服务 ──────────────────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-framework
+    ports:
+      - "${API_PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      # Docker 内 Ollama 地址（覆盖 .env 中的 localhost）
+      - OLLAMA_BASE_URL=http://ollama:11434
+    volumes:
+      # 持久化知识库索引
+      - app-storage:/app/storage
+      # 挂载知识库文档（按需添加文档）
+      - ./data/documents:/app/data/documents:ro
+      # 持久化日志
+      - app-logs:/app/logs
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Ollama 本地 LLM（可选）───────────────────────────────────────────────
+  # 如果使用云 API（OpenAI/硅基流动等），可以注释掉整个 ollama 服务
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  app-storage:
+  app-logs:
+  ollama-data:
